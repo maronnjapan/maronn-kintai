@@ -4,7 +4,11 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "setup": "bash scripts/setup.sh",
+    "setup:cloudflare": "bash scripts/setup-cloudflare.sh",
+    "setup:auth0": "bash scripts/setup-auth0.sh",
+    "push:secrets": "bash scripts/push-secrets.sh"
   },
   "dependencies": {
     "hono": "^4.11.7"

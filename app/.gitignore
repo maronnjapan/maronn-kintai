@@ -17,8 +17,13 @@ node_modules/
 
 # env
 .env
+.env.local
 .env.production
 .dev.vars
+
+# config (contains secrets)
+.auth0-config.json
+.cloudflare-config.json
 
 # logs
 logs/
