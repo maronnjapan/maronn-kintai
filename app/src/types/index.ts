@@ -123,6 +123,8 @@ export interface SessionUser {
 // 環境変数の型
 export interface Env {
   DB: D1Database
+  // セッション用KVストア
+  SESSION_KV: KVNamespace
   // ログイン用Auth0クレデンシャル
   AUTH0_DOMAIN: string
   AUTH0_CLIENT_ID: string

@@ -4,6 +4,16 @@ import type { SessionUser, Env } from '../types'
 
 const SESSION_COOKIE_NAME = 'kintai_session'
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7日間
+const SESSION_KV_PREFIX = 'session:'
+
+// セッションIDを生成（暗号学的に安全なランダム文字列）
+function generateSessionId(): string {
+  const array = new Uint8Array(32)
+  crypto.getRandomValues(array)
+  return Array.from(array)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
 
 // HMAC-SHA256署名を生成
 async function createSignature(data: string, secret: string): Promise<string> {
@@ -42,37 +52,34 @@ async function verifySignature(
   return result === 0
 }
 
-// セッションデータをエンコード（HMAC-SHA256署名付き）
-async function encodeSession(
-  user: SessionUser,
+// セッションIDを署名付きでエンコード
+async function encodeSessionId(
+  sessionId: string,
   secret: string
 ): Promise<string> {
-  const data = JSON.stringify(user)
-  const encoded = btoa(encodeURIComponent(data))
-  const signature = await createSignature(encoded, secret)
-  return `${encoded}.${signature}`
+  const signature = await createSignature(sessionId, secret)
+  return `${sessionId}.${signature}`
 }
 
-// セッションデータをデコード（署名検証付き）
-async function decodeSession(
+// 署名付きセッションIDをデコード・検証
+async function decodeSessionId(
   value: string,
   secret: string
-): Promise<SessionUser | null> {
+): Promise<string | null> {
   try {
     const parts = value.split('.')
     if (parts.length !== 2) {
       return null
     }
-    const [encoded, signature] = parts
+    const [sessionId, signature] = parts
 
     // 署名検証
-    const isValid = await verifySignature(encoded, signature, secret)
+    const isValid = await verifySignature(sessionId, signature, secret)
     if (!isValid) {
       return null
     }
 
-    const data = decodeURIComponent(atob(encoded))
-    return JSON.parse(data)
+    return sessionId
   } catch {
     return null
   }
@@ -86,15 +93,35 @@ function getSessionSecret(env: Env): string {
   return env.SESSION_SECRET
 }
 
+// SESSION_KVを取得（未設定時はエラー）
+function getSessionKv(env: Env): KVNamespace {
+  if (!env.SESSION_KV) {
+    throw new Error('SESSION_KV is required but not set')
+  }
+  return env.SESSION_KV
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyContext = Context<any, any, any>
 
-// セッションを設定
+// セッションを設定（KVに保存、Cookieには署名付きセッションIDのみ）
 export async function setSession(c: AnyContext, user: SessionUser): Promise<void> {
   const secret = getSessionSecret(c.env)
-  const value = await encodeSession(user, secret)
+  const kv = getSessionKv(c.env)
 
-  setCookie(c, SESSION_COOKIE_NAME, value, {
+  // セッションIDを生成
+  const sessionId = generateSessionId()
+
+  // KVにユーザー情報を保存（有効期限付き）
+  const kvKey = `${SESSION_KV_PREFIX}${sessionId}`
+  await kv.put(kvKey, JSON.stringify(user), {
+    expirationTtl: SESSION_MAX_AGE,
+  })
+
+  // Cookieには署名付きセッションIDのみを保存
+  const signedSessionId = await encodeSessionId(sessionId, secret)
+
+  setCookie(c, SESSION_COOKIE_NAME, signedSessionId, {
     httpOnly: true,
     secure: true,
     sameSite: 'Lax',
@@ -103,17 +130,48 @@ export async function setSession(c: AnyContext, user: SessionUser): Promise<void
   })
 }
 
-// セッションを取得
+// セッションを取得（Cookieから署名付きセッションIDを検証し、KVからユーザー情報を取得）
 export async function getSession(c: AnyContext): Promise<SessionUser | null> {
   const value = getCookie(c, SESSION_COOKIE_NAME)
   if (!value) return null
 
   const secret = getSessionSecret(c.env)
-  return decodeSession(value, secret)
+  const kv = getSessionKv(c.env)
+
+  // 署名を検証してセッションIDを取得
+  const sessionId = await decodeSessionId(value, secret)
+  if (!sessionId) return null
+
+  // KVからユーザー情報を取得
+  const kvKey = `${SESSION_KV_PREFIX}${sessionId}`
+  const userData = await kv.get(kvKey)
+  if (!userData) return null
+
+  try {
+    return JSON.parse(userData) as SessionUser
+  } catch {
+    return null
+  }
 }
 
-// セッションを破棄
-export function clearSession(c: AnyContext): void {
+// セッションを破棄（KVからも削除）
+export async function clearSession(c: AnyContext): Promise<void> {
+  const value = getCookie(c, SESSION_COOKIE_NAME)
+
+  if (value) {
+    const secret = getSessionSecret(c.env)
+    const kv = getSessionKv(c.env)
+
+    // 署名を検証してセッションIDを取得
+    const sessionId = await decodeSessionId(value, secret)
+    if (sessionId) {
+      // KVから削除
+      const kvKey = `${SESSION_KV_PREFIX}${sessionId}`
+      await kv.delete(kvKey)
+    }
+  }
+
+  // Cookieを削除
   deleteCookie(c, SESSION_COOKIE_NAME, {
     path: '/',
   })

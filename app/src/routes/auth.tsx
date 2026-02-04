@@ -141,8 +141,8 @@ auth.get('/callback', async (c) => {
 })
 
 // ログアウト
-auth.post('/api/auth/logout', (c) => {
-  clearSession(c)
+auth.post('/api/auth/logout', async (c) => {
+  await clearSession(c)
 
   // Auth0のログアウトURLにリダイレクト
   const url = new URL(c.req.url)
@@ -153,8 +153,8 @@ auth.post('/api/auth/logout', (c) => {
 })
 
 // ログアウト（GETでも対応）
-auth.get('/logout', (c) => {
-  clearSession(c)
+auth.get('/logout', async (c) => {
+  await clearSession(c)
 
   const url = new URL(c.req.url)
   const returnTo = `${url.protocol}//${url.host}/login`
