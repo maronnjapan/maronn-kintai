@@ -24,10 +24,6 @@
     }
   ],
   "kv_namespaces": [
-    {
-      "binding": "SESSION_KV",
-      "id": ""
-    }
   ]
   // 以下の環境変数はwrangler secretで設定してください
   // - AUTH0_CLIENT_SECRET: ログイン用クライアントシークレット
