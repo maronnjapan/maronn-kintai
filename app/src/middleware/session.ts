@@ -5,23 +5,72 @@ import type { SessionUser, Env } from '../types'
 const SESSION_COOKIE_NAME = 'kintai_session'
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7日間
 
-// セッションデータをエンコード
-function encodeSession(user: SessionUser, secret: string): string {
+// HMAC-SHA256署名を生成
+async function createSignature(data: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const keyData = encoder.encode(secret)
+  const messageData = encoder.encode(data)
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyData,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, messageData)
+  const signatureArray = new Uint8Array(signature)
+  return btoa(String.fromCharCode(...signatureArray))
+}
+
+// HMAC-SHA256署名を検証
+async function verifySignature(
+  data: string,
+  signature: string,
+  secret: string
+): Promise<boolean> {
+  const expectedSignature = await createSignature(data, secret)
+  // タイミング攻撃対策のため、定数時間比較
+  if (signature.length !== expectedSignature.length) {
+    return false
+  }
+  let result = 0
+  for (let i = 0; i < signature.length; i++) {
+    result |= signature.charCodeAt(i) ^ expectedSignature.charCodeAt(i)
+  }
+  return result === 0
+}
+
+// セッションデータをエンコード（HMAC-SHA256署名付き）
+async function encodeSession(
+  user: SessionUser,
+  secret: string
+): Promise<string> {
   const data = JSON.stringify(user)
   const encoded = btoa(encodeURIComponent(data))
-  // 簡易的な署名（本番環境ではJWTを使用することを推奨）
-  const signature = btoa(secret + encoded).slice(0, 32)
+  const signature = await createSignature(encoded, secret)
   return `${encoded}.${signature}`
 }
 
-// セッションデータをデコード
-function decodeSession(value: string, secret: string): SessionUser | null {
+// セッションデータをデコード（署名検証付き）
+async function decodeSession(
+  value: string,
+  secret: string
+): Promise<SessionUser | null> {
   try {
-    const [encoded, signature] = value.split('.')
-    const expectedSignature = btoa(secret + encoded).slice(0, 32)
-    if (signature !== expectedSignature) {
+    const parts = value.split('.')
+    if (parts.length !== 2) {
       return null
     }
+    const [encoded, signature] = parts
+
+    // 署名検証
+    const isValid = await verifySignature(encoded, signature, secret)
+    if (!isValid) {
+      return null
+    }
+
     const data = decodeURIComponent(atob(encoded))
     return JSON.parse(data)
   } catch {
@@ -29,13 +78,21 @@ function decodeSession(value: string, secret: string): SessionUser | null {
   }
 }
 
+// SESSION_SECRETを取得（未設定時はエラー）
+function getSessionSecret(env: Env): string {
+  if (!env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is required but not set')
+  }
+  return env.SESSION_SECRET
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyContext = Context<any, any, any>
 
 // セッションを設定
-export function setSession(c: AnyContext, user: SessionUser): void {
-  const secret = c.env.SESSION_SECRET || 'default-secret-change-me'
-  const value = encodeSession(user, secret)
+export async function setSession(c: AnyContext, user: SessionUser): Promise<void> {
+  const secret = getSessionSecret(c.env)
+  const value = await encodeSession(user, secret)
 
   setCookie(c, SESSION_COOKIE_NAME, value, {
     httpOnly: true,
@@ -47,11 +104,11 @@ export function setSession(c: AnyContext, user: SessionUser): void {
 }
 
 // セッションを取得
-export function getSession(c: AnyContext): SessionUser | null {
+export async function getSession(c: AnyContext): Promise<SessionUser | null> {
   const value = getCookie(c, SESSION_COOKIE_NAME)
   if (!value) return null
 
-  const secret = c.env.SESSION_SECRET || 'default-secret-change-me'
+  const secret = getSessionSecret(c.env)
   return decodeSession(value, secret)
 }
 
@@ -67,7 +124,7 @@ export async function authMiddleware(
   c: Context<{ Bindings: Env; Variables: { user: SessionUser } }>,
   next: Next
 ): Promise<Response | void> {
-  const user = getSession(c)
+  const user = await getSession(c)
 
   if (!user) {
     // 認証が必要なページへのアクセス時はログイン画面にリダイレクト

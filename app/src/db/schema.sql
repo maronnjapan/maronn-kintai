@@ -1,9 +1,9 @@
 -- ユーザーテーブル
+-- 注: roleはデータベースに保存せず、アクセストークンのpermissionsから判断する
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   employee_id TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
-  role TEXT DEFAULT 'employee' CHECK (role IN ('employee', 'admin')),
   paid_leave_balance REAL DEFAULT 0,
   auth0_user_id TEXT UNIQUE,
   created_at TEXT DEFAULT (datetime('now')),

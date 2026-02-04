@@ -1,5 +1,8 @@
-// ユーザー種別
+// ユーザー種別（アクセストークンのpermissionsから判断）
 export type UserRole = 'employee' | 'admin'
+
+// 管理者権限を示すパーミッション
+export const ADMIN_PERMISSION = 'admin:users'
 
 // 休暇種別
 export type LeaveType =
@@ -22,12 +25,11 @@ export type AlertType =
   | 'break_end_missing'
   | 'no_attendance'
 
-// ユーザー
+// ユーザー（データベースモデル - roleは保存しない）
 export interface User {
   id: string
   employee_id: string
   name: string
-  role: UserRole
   paid_leave_balance: number
   auth0_user_id: string | null
   created_at: string
@@ -109,7 +111,7 @@ export interface TodayStatus {
   currentTime: string
 }
 
-// セッションユーザー
+// セッションユーザー（roleはアクセストークンのpermissionsから判断）
 export interface SessionUser {
   id: string
   employee_id: string
@@ -121,12 +123,16 @@ export interface SessionUser {
 // 環境変数の型
 export interface Env {
   DB: D1Database
+  // ログイン用Auth0クレデンシャル
   AUTH0_DOMAIN: string
   AUTH0_CLIENT_ID: string
   AUTH0_CLIENT_SECRET: string
   AUTH0_CALLBACK_URL: string
-  AUTH0_MANAGEMENT_CLIENT_ID?: string
-  AUTH0_MANAGEMENT_CLIENT_SECRET?: string
+  AUTH0_AUDIENCE: string
+  // 管理用Auth0クレデンシャル（ユーザー作成・削除・パスワードリセット用）
+  AUTH0_MANAGEMENT_CLIENT_ID: string
+  AUTH0_MANAGEMENT_CLIENT_SECRET: string
+  // セッション署名用シークレット（必須）
   SESSION_SECRET: string
 }
 

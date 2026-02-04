@@ -6,7 +6,6 @@ import type {
   PaidLeaveTransaction,
   AttendanceWithBreaks,
   LeaveType,
-  UserRole,
   PaidLeaveTransactionType,
 } from '../types'
 
@@ -23,7 +22,6 @@ export const userQueries = {
     data: {
       employee_id: string
       name: string
-      role?: UserRole
       auth0_user_id?: string
     }
   ): Promise<User> {
@@ -31,14 +29,13 @@ export const userQueries = {
     const now = new Date().toISOString()
     await db
       .prepare(
-        `INSERT INTO users (id, employee_id, name, role, auth0_user_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO users (id, employee_id, name, auth0_user_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
         data.employee_id,
         data.name,
-        data.role || 'employee',
         data.auth0_user_id || null,
         now,
         now
@@ -105,7 +102,6 @@ export const userQueries = {
     id: string,
     data: Partial<{
       name: string
-      role: UserRole
       paid_leave_balance: number
       auth0_user_id: string
     }>
@@ -116,10 +112,6 @@ export const userQueries = {
     if (data.name !== undefined) {
       fields.push('name = ?')
       values.push(data.name)
-    }
-    if (data.role !== undefined) {
-      fields.push('role = ?')
-      values.push(data.role)
     }
     if (data.paid_leave_balance !== undefined) {
       fields.push('paid_leave_balance = ?')
@@ -281,7 +273,7 @@ export const attendanceQueries = {
   ): Promise<(AttendanceWithBreaks & { user: User })[]> {
     const result = await db
       .prepare(
-        `SELECT a.*, u.employee_id, u.name, u.role, u.paid_leave_balance
+        `SELECT a.*, u.employee_id, u.name, u.paid_leave_balance
          FROM attendances a
          JOIN users u ON a.user_id = u.id
          WHERE a.date = ?
@@ -309,7 +301,6 @@ export const attendanceQueries = {
           id: r.user_id as string,
           employee_id: r.employee_id as string,
           name: r.name as string,
-          role: r.role as UserRole,
           paid_leave_balance: r.paid_leave_balance as number,
           auth0_user_id: null,
           created_at: '',
@@ -327,7 +318,7 @@ export const attendanceQueries = {
   ): Promise<(AttendanceWithBreaks & { user: User })[]> {
     const result = await db
       .prepare(
-        `SELECT a.*, u.employee_id, u.name, u.role, u.paid_leave_balance
+        `SELECT a.*, u.employee_id, u.name, u.paid_leave_balance
          FROM attendances a
          JOIN users u ON a.user_id = u.id
          WHERE a.date LIKE ?
@@ -360,7 +351,6 @@ export const attendanceQueries = {
           id: r.user_id as string,
           employee_id: r.employee_id as string,
           name: r.name as string,
-          role: r.role as UserRole,
           paid_leave_balance: r.paid_leave_balance as number,
           auth0_user_id: null,
           created_at: '',

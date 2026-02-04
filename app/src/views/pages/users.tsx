@@ -60,7 +60,6 @@ export const UsersPage: FC<UsersPageProps> = ({
               <tr>
                 <th>社員ID</th>
                 <th>氏名</th>
-                <th>権限</th>
                 <th>有給残</th>
                 <th>操作</th>
               </tr>
@@ -70,14 +69,13 @@ export const UsersPage: FC<UsersPageProps> = ({
                 <tr key={u.id}>
                   <td>{u.employee_id}</td>
                   <td>{u.name}</td>
-                  <td>{u.role === 'admin' ? '管理者' : '一般'}</td>
                   <td>{u.paid_leave_balance}日</td>
                   <td>
                     <div class="user-table-actions">
                       <button
                         type="button"
                         class="btn btn-secondary"
-                        onclick={`openEditModal('${u.id}', '${u.employee_id}', '${u.name}', '${u.role}', ${u.paid_leave_balance})`}
+                        onclick={`openEditModal('${u.id}', '${u.employee_id}', '${u.name}', ${u.paid_leave_balance})`}
                       >
                         編集
                       </button>
@@ -127,19 +125,9 @@ export const UsersPage: FC<UsersPageProps> = ({
               placeholder="例: 田中太郎"
             />
           </div>
-          <div class="form-group">
-            <label class="form-label">権限</label>
-            <div class="radio-group">
-              <label class="radio-label">
-                <input type="radio" name="role" value="employee" checked />
-                一般
-              </label>
-              <label class="radio-label">
-                <input type="radio" name="role" value="admin" />
-                管理者
-              </label>
-            </div>
-          </div>
+          <p class="text-small text-muted mb-2">
+            ※権限の設定はAuth0の管理画面から行ってください
+          </p>
           <button type="submit" class="btn btn-primary btn-full">
             登録
           </button>
@@ -170,29 +158,6 @@ export const UsersPage: FC<UsersPageProps> = ({
             />
           </div>
           <div class="form-group">
-            <label class="form-label">権限</label>
-            <div class="radio-group">
-              <label class="radio-label">
-                <input
-                  type="radio"
-                  name="role"
-                  value="employee"
-                  id="edit-role-employee"
-                />
-                一般
-              </label>
-              <label class="radio-label">
-                <input
-                  type="radio"
-                  name="role"
-                  value="admin"
-                  id="edit-role-admin"
-                />
-                管理者
-              </label>
-            </div>
-          </div>
-          <div class="form-group">
             <label class="form-label">有給残日数</label>
             <input
               type="number"
@@ -203,6 +168,9 @@ export const UsersPage: FC<UsersPageProps> = ({
               min="0"
             />
           </div>
+          <p class="text-small text-muted mb-2">
+            ※権限の設定はAuth0の管理画面から行ってください
+          </p>
           <button type="submit" class="btn btn-primary btn-full">
             保存
           </button>
@@ -325,16 +293,11 @@ export const UsersPage: FC<UsersPageProps> = ({
       <script
         dangerouslySetInnerHTML={{
           __html: `
-        function openEditModal(id, employeeId, name, role, paidLeave) {
+        function openEditModal(id, employeeId, name, paidLeave) {
           document.getElementById('edit-user-id').value = id;
           document.getElementById('edit-employee-id').value = employeeId;
           document.getElementById('edit-name').value = name;
           document.getElementById('edit-paid-leave').value = paidLeave;
-          if (role === 'admin') {
-            document.getElementById('edit-role-admin').checked = true;
-          } else {
-            document.getElementById('edit-role-employee').checked = true;
-          }
           openModal('edit-user-modal');
         }
 

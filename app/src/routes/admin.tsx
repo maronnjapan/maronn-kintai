@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { Env, SessionUser, LeaveType, UserRole } from '../types'
+import type { Env, SessionUser, LeaveType } from '../types'
 import { leaveTypePaidDays } from '../types'
 import { authMiddleware, adminMiddleware } from '../middleware/session'
 import {
@@ -92,13 +92,14 @@ admin.get('/api/admin/users', async (c) => {
 })
 
 // ユーザー作成
+// 注: roleはAuth0のpermissionsで管理するため、DBには保存しない
 admin.post('/api/admin/users', async (c) => {
   const user = c.get('user')
   const formData = await c.req.formData()
 
   const employeeId = formData.get('employee_id') as string
   const name = formData.get('name') as string
-  const role = (formData.get('role') as UserRole) || 'employee'
+  // roleはAuth0のpermissionsで管理するため、フォームからは受け取らない
 
   // 社員IDの重複チェック
   const existing = await userQueries.findByEmployeeId(c.env.DB, employeeId)
@@ -122,11 +123,10 @@ admin.post('/api/admin/users', async (c) => {
       name
     )
 
-    // DBにユーザーを作成
+    // DBにユーザーを作成（roleはAuth0で管理）
     await userQueries.create(c.env.DB, {
       employee_id: employeeId,
       name,
-      role,
       auth0_user_id: auth0UserId,
     })
 
@@ -160,13 +160,13 @@ admin.post('/api/admin/users', async (c) => {
 })
 
 // ユーザー更新
+// 注: roleはAuth0のpermissionsで管理するため、DBでは更新しない
 admin.post('/api/admin/users/update', async (c) => {
-  const user = c.get('user')
   const formData = await c.req.formData()
 
   const id = formData.get('id') as string
   const name = formData.get('name') as string
-  const role = formData.get('role') as UserRole
+  // roleはAuth0のpermissionsで管理するため、フォームからは受け取らない
   const paidLeaveBalance = parseFloat(
     formData.get('paid_leave_balance') as string
   )
@@ -189,7 +189,6 @@ admin.post('/api/admin/users/update', async (c) => {
 
   await userQueries.update(c.env.DB, id, {
     name,
-    role,
     paid_leave_balance: paidLeaveBalance,
   })
 

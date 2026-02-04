@@ -7,9 +7,14 @@
     "nodejs_compat"
   ],
   "vars": {
+    // ログイン用Auth0設定
     "AUTH0_DOMAIN": "",
     "AUTH0_CLIENT_ID": "",
-    "AUTH0_CALLBACK_URL": ""
+    "AUTH0_CALLBACK_URL": "",
+    "AUTH0_AUDIENCE": "",
+    // 管理用Auth0設定（ユーザー作成・削除・パスワードリセット用）
+    "AUTH0_MANAGEMENT_CLIENT_ID": "",
+    "AUTH0_MANAGEMENT_CLIENT_SECRET": ""
   },
   "d1_databases": [
     {
@@ -18,4 +23,7 @@
       "database_id": ""
     }
   ]
+  // 以下の環境変数はwrangler secretで設定してください
+  // - AUTH0_CLIENT_SECRET: ログイン用クライアントシークレット
+  // - SESSION_SECRET: セッション署名用シークレット（HMAC-SHA256）
 }
