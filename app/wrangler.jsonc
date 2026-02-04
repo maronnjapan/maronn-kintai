@@ -1,38 +1,29 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "app",
+  "name": "kintai-app",
   "main": "src/index.tsx",
-  "compatibility_date": "2026-02-04"
-  // "compatibility_flags": [
-  //   "nodejs_compat"
-  // ],
-  // "vars": {
-  //   "MY_VAR": "my-variable"
-  // },
-  // "kv_namespaces": [
-  //   {
-  //     "binding": "MY_KV_NAMESPACE",
-  //     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-  //   }
-  // ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MY_BUCKET",
-  //     "bucket_name": "my-bucket"
-  //   }
-  // ],
-  // "d1_databases": [
-  //   {
-  //     "binding": "MY_DB",
-  //     "database_name": "my-database",
-  //     "database_id": ""
-  //   }
-  // ],
-  // "ai": {
-  //   "binding": "AI"
-  // },
-  // "observability": {
-  //   "enabled": true,
-  //   "head_sampling_rate": 1
-  // }
+  "compatibility_date": "2026-02-04",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    // ログイン用Auth0設定
+    "AUTH0_DOMAIN": "",
+    "AUTH0_CLIENT_ID": "",
+    "AUTH0_CALLBACK_URL": "",
+    "AUTH0_AUDIENCE": "",
+    // 管理用Auth0設定（ユーザー作成・削除・パスワードリセット用）
+    "AUTH0_MANAGEMENT_CLIENT_ID": "",
+    "AUTH0_MANAGEMENT_CLIENT_SECRET": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kintai-db",
+      "database_id": ""
+    }
+  ]
+  // 以下の環境変数はwrangler secretで設定してください
+  // - AUTH0_CLIENT_SECRET: ログイン用クライアントシークレット
+  // - SESSION_SECRET: セッション署名用シークレット（HMAC-SHA256）
 }

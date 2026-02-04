@@ -1,10 +1,16 @@
 import type { FC, PropsWithChildren } from 'hono/jsx'
+import { toastScript } from '../components/Toast'
+import { menuScript } from '../components/Menu'
+import { modalScript } from '../components/Modal'
 
 type BaseLayoutProps = PropsWithChildren<{
   title?: string
 }>
 
-export const BaseLayout: FC<BaseLayoutProps> = ({ title = '勤怠管理', children }) => {
+export const BaseLayout: FC<BaseLayoutProps> = ({
+  title = '勤怠管理',
+  children,
+}) => {
   return (
     <html lang="ja">
       <head>
@@ -14,8 +20,14 @@ export const BaseLayout: FC<BaseLayoutProps> = ({ title = '勤怠管理', childr
         <script src="https://unpkg.com/htmx.org@2.0.4"></script>
         <link rel="stylesheet" href="/styles.css" />
       </head>
-      <body>
+      <body hx-boost="true">
         {children}
+        <div id="toast-container"></div>
+        <div
+          dangerouslySetInnerHTML={{
+            __html: toastScript + menuScript + modalScript,
+          }}
+        />
       </body>
     </html>
   )
