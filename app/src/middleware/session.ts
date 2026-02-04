@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import type { SessionUser, Env } from '../types'
 
 const SESSION_COOKIE_NAME = 'kintai_session'
-const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7日間
+const SESSION_MAX_AGE = 60 * 60 * 24 * 30 // 30日間
 const SESSION_KV_PREFIX = 'session:'
 
 // セッションIDを生成（暗号学的に安全なランダム文字列）
